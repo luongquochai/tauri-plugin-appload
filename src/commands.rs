@@ -183,7 +183,10 @@ pub async fn load<R: Runtime>(app: AppHandle<R>, options: LoadOptions) -> Result
         "Registered host mapping"
     );
 
-    let sanitized_title = sanitize_window_label(&options.window.title)?;
+    // The title is what a person reads, so it is passed through as given; only the label has to
+    // be a restricted identifier. It has to be right at creation: on Wayland tao draws the title
+    // bar as a GTK HeaderBar holding the title it was built with, and a later `set_title`
+    // changes the window's title without changing what that bar shows.
 
     // Build the webview with the kernel init script. Org context is carried
     // via the ?org= query param in the URL (set above) and preserved across
@@ -191,7 +194,7 @@ pub async fn load<R: Runtime>(app: AppHandle<R>, options: LoadOptions) -> Result
     let builder =
         WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.parse().unwrap()))
             .initialization_script(crate::KERNEL_JS)
-            .title(sanitized_title)
+            .title(&options.window.title)
             .inner_size(options.window.width, options.window.height)
             .resizable(options.window.resizable)
             .disable_drag_drop_handler();
